@@ -1,0 +1,73 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { supabase, INR } from '@/lib/supabase';
+
+const STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'refunded'];
+
+export default function AdminOrders() {
+  const [orders, setOrders] = useState([]);
+  const [filter, setFilter] = useState('all');
+  const [open, setOpen] = useState(null);
+
+  const load = () =>
+    supabase.from('orders').select('*').order('created_at', { ascending: false })
+      .then(({ data }) => setOrders(data || []));
+  useEffect(() => { load(); }, []);
+
+  const setStatus = async (id, status) => {
+    await supabase.from('orders').update({ status }).eq('id', id);
+    load();
+  };
+
+  const list = filter === 'all' ? orders : orders.filter((o) => o.status === filter);
+
+  return (
+    <div>
+      <h1 className="font-display text-2xl">Orders</h1>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {['all', ...STATUSES].map((s) => (
+          <button key={s} onClick={() => setFilter(s)}
+            className={`rounded-full px-4 py-2 text-sm font-medium capitalize ${filter === s ? 'bg-ink text-white' : 'bg-white text-smoke border border-line'}`}>
+            {s}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6 space-y-4">
+        {list.map((o) => (
+          <div key={o.id} className="rounded-2xl border border-line bg-white p-5">
+            <button onClick={() => setOpen(open === o.id ? null : o.id)} className="flex w-full flex-wrap items-center justify-between gap-3 text-left">
+              <div>
+                <span className="font-semibold">#{o.id} — {o.full_name}</span>
+                <span className="ml-3 text-xs text-smoke">{new Date(o.created_at).toLocaleString('en-IN')}</span>
+              </div>
+              <div className="flex items-center gap-4">
+                <span className="font-semibold">{INR(o.total)}</span>
+                <select value={o.status} onChange={(e) => setStatus(o.id, e.target.value)} onClick={(e) => e.stopPropagation()}
+                  className="input !w-auto !py-1.5 text-sm capitalize">
+                  {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+            </button>
+            {open === o.id && (
+              <div className="mt-4 grid gap-6 border-t border-line pt-4 text-sm sm:grid-cols-2">
+                <div>
+                  <h3 className="font-semibold">Items</h3>
+                  <ul className="mt-2 space-y-1 text-smoke">
+                    {o.items.map((i, x) => <li key={x}>{i.name} · {i.size} × {i.qty} — {INR(i.price * i.qty)}</li>)}
+                  </ul>
+                  <p className="mt-2 text-xs text-smoke">Payment ID: {o.razorpay_payment_id || '—'}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold">Ship to</h3>
+                  <p className="mt-2 text-smoke">{o.full_name}<br/>{o.address_line}<br/>{o.city}, {o.state} — {o.pincode}<br/>{o.phone} · {o.email}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+        {list.length === 0 && <p className="py-10 text-center text-smoke">No orders here.</p>}
+      </div>
+    </div>
+  );
+}

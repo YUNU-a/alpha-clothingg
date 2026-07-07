@@ -1,0 +1,21 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ['./app/**/*.{js,jsx}', './components/**/*.{js,jsx}'],
+  theme: {
+    extend: {
+      colors: {
+        ink: '#17181C',
+        smoke: '#6B6F76',
+        cloud: '#F6F6F5',
+        line: '#E7E7E4',
+        alpha: { DEFAULT: '#F97C1B', dark: '#D9640A', soft: '#FEF1E5' }
+      },
+      fontFamily: {
+        display: ['var(--font-display)', 'sans-serif'],
+        body: ['var(--font-body)', 'sans-serif'],
+        mono: ['var(--font-mono)', 'monospace']
+      }
+    }
+  },
+  plugins: []
+};
